@@ -411,7 +411,7 @@ paths:
         All of them must be there; optional values can be empty. UTF-8, separated by commas or semicolons,
         up to 10,000 rows. Records are matched by code. If a row is wrong, nothing is saved.
 
-        The base is the code of an operational point, and the vehicles are plates: `1234BCD|5678FGH`.
+        The base is the code of an operational point, and the vehicles are plates: `TEST0001|TEST0002`.
         Licences look like `B:2030-12-31|CE:2028-06-30`, and shifts like
         `MON-FRI 06:00-14:00|SAT 08:00-12:00`.
       parameters:
@@ -1042,7 +1042,7 @@ components:
         plate:
           type: string
           description: Unique. From 2 to 12 letters and digits. Stored in upper case, without spaces or hyphens.
-          example: 1234BCD
+          example: TEST0001
         type:
           $ref: "#/components/schemas/VehicleType"
         grossWeightKg:
@@ -1107,7 +1107,7 @@ components:
         plate:
           type: string
           description: Unique. From 2 to 12 letters and digits. Stored in upper case, without spaces or hyphens.
-          example: 1234BCD
+          example: TEST0001
         type:
           $ref: "#/components/schemas/VehicleType"
         grossWeightKg:

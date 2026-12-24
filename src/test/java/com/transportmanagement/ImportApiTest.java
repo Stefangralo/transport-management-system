@@ -22,8 +22,8 @@ class ImportApiTest extends ApiTest {
     private static final String VEHICLES = "plate,type,grossWeightKg,payloadKg,palletSpaces,lengthMm,widthMm,"
             + "heightMm,temperatures,tailLift,base,active\n";
     private static final String VEHICLE_ROWS = """
-            1111 BBB,RIGID,3500,1000,4,6000,2000,2700,AMBIENT|CHILLED,false,dp-1,true
-            2222 BBB,ARTICULATED,40000,24000,33,16500,2550,4000,AMBIENT,false,DP-1,true
+            TEST 1111,RIGID,3500,1000,4,6000,2000,2700,AMBIENT|CHILLED,false,dp-1,true
+            TEST 2222,ARTICULATED,40000,24000,33,16500,2550,4000,AMBIENT,false,DP-1,true
             """;
     private static final String DRIVERS = "code,name,base,licences,vehicles,shifts,active\n";
     private static final String ORDERS = "reference,pickup,pickupFrom,pickupTo,delivery,deliveryFrom,deliveryTo,"
@@ -73,7 +73,7 @@ class ImportApiTest extends ApiTest {
 
     @Test
     void rejectsFilesItCannotRead() throws Exception {
-        for (String csv : new String[] {"\n", "code,name\nST-1,Store\n", DRIVERS + "\"DR-1,Driver\n"}) {
+        for (String csv : new String[] {"\n", "code,name\nST-1,Store\n", DRIVERS + "\"DR-1,Test driver\n"}) {
             importCsv("/api/drivers/import", csv)
                     .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_CSV"));
         }
@@ -88,8 +88,8 @@ class ImportApiTest extends ApiTest {
         report(vehicles(VEHICLE_ROWS), true, 2, 0, 0);
         report(vehicles(VEHICLE_ROWS), true, 0, 0, 2);
         String drivers = """
-                DR-1,One,DP-1,B:2030-12-31|CE:2028-06-30,1111-BBB|2222BBB,MON-FRI 06:00-14:00,true
-                DR-2,Two,DP-1,B:2030-12-31,1111BBB,,true
+                DR-1,Test One,DP-1,B:2030-12-31|CE:2028-06-30,TEST-1111|TEST2222,MON-FRI 06:00-14:00,true
+                DR-2,Test Two,DP-1,B:2030-12-31,TEST1111,,true
                 """;
         report(drivers(drivers), true, 2, 0, 0);
         report(drivers(drivers), true, 0, 0, 2);
@@ -98,9 +98,9 @@ class ImportApiTest extends ApiTest {
                 .andExpect(jsonPath("$.items[0].shifts").value(hasSize(5)));
 
         report(drivers("""
-                DR-3,Three,NOWHERE,B:2030-12-31,9999ZZZ,,true
-                DR-4,Four,,B,,,true
-                DR-5,Five,DP-1,C:2030-12-31,2222BBB,,true
+                DR-3,Test Three,NOWHERE,B:2030-12-31,TEST9999,,true
+                DR-4,Test Four,,B,,,true
+                DR-5,Test Five,DP-1,C:2030-12-31,TEST2222,,true
                 """), false, 0, 0, 0)
                 .andExpect(jsonPath("$.errors[?(@.line == 2)].field").value(contains("base", "vehicles")))
                 .andExpect(jsonPath("$.errors[?(@.line == 3)].field").value(contains("base", "licences")))

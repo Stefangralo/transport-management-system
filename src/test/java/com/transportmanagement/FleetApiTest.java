@@ -18,15 +18,15 @@ class FleetApiTest extends ApiTest {
 
     @Test
     void vehicleLifecycle() throws Exception {
-        String path = "/api/vehicles/" + create("/api/vehicles", vehicle("1234 bcd", "RIGID", 3500, base));
+        String path = "/api/vehicles/" + create("/api/vehicles", vehicle("test 0001", "RIGID", 3500, base));
         get(path)
-                .andExpect(jsonPath("$.plate").value("1234BCD"))
+                .andExpect(jsonPath("$.plate").value("TEST0001"))
                 .andExpect(jsonPath("$.requiredLicence").value("B"));
-        post("/api/vehicles", vehicle("1234-BCD", "RIGID", 3500, base)).andExpect(status().isConflict())
+        post("/api/vehicles", vehicle("TEST-0001", "RIGID", 3500, base)).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("DUPLICATE_PLATE"));
-        put(path, version(0, vehicle("5678FGH", "RIGID", 7500, base).replace("[\"AMBIENT\"]",
+        put(path, version(0, vehicle("TEST0002", "RIGID", 7500, base).replace("[\"AMBIENT\"]",
                 "[\"FROZEN\", \"CHILLED\", \"FROZEN\"]"))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.plate").value("5678FGH"))
+                .andExpect(jsonPath("$.plate").value("TEST0002"))
                 .andExpect(jsonPath("$.requiredLicence").value("C1"))
                 .andExpect(jsonPath("$.temperatures").value(contains("CHILLED", "FROZEN")));
         delete(path).andExpect(status().isNoContent());
@@ -35,27 +35,27 @@ class FleetApiTest extends ApiTest {
 
     @Test
     void vehicleRules() throws Exception {
-        String vehicle = vehicle("1234BCD", "RIGID", 3500, base);
+        String vehicle = vehicle("TEST0001", "RIGID", 3500, base);
         rejected("/api/vehicles", vehicle.replace("1000", "3500"), "INVALID_PAYLOAD");
         rejected("/api/vehicles", vehicle.replace("[\"AMBIENT\"]", "[]"), "INVALID_FIELDS");
         rejected("/api/vehicles", vehicle("?", "RIGID", 3500, base), "INVALID_PLATE");
-        rejected("/api/vehicles", vehicle("1234BCD", "RIGID", 3500, 99), "UNKNOWN_POINT");
+        rejected("/api/vehicles", vehicle("TEST0001", "RIGID", 3500, 99), "UNKNOWN_POINT");
     }
 
     @Test
     void vehiclesAreFiltered() throws Exception {
-        create("/api/vehicles", vehicle("2222BBB", "RIGID", 3500, base));
-        create("/api/vehicles", vehicle("1111BBB", "ARTICULATED", 40000, point("DP-2")));
-        get("/api/vehicles").andExpect(jsonPath("$.items[*].plate").value(contains("1111BBB", "2222BBB")));
-        get("/api/vehicles?q=22b").andExpect(jsonPath("$.items[*].plate").value(contains("2222BBB")));
-        get("/api/vehicles?type=ARTICULATED").andExpect(jsonPath("$.items[*].plate").value(contains("1111BBB")));
-        get("/api/vehicles?basePointId=" + base).andExpect(jsonPath("$.items[*].plate").value(contains("2222BBB")));
+        create("/api/vehicles", vehicle("TEST2222", "RIGID", 3500, base));
+        create("/api/vehicles", vehicle("TEST1111", "ARTICULATED", 40000, point("DP-2")));
+        get("/api/vehicles").andExpect(jsonPath("$.items[*].plate").value(contains("TEST1111", "TEST2222")));
+        get("/api/vehicles?q=t22").andExpect(jsonPath("$.items[*].plate").value(contains("TEST2222")));
+        get("/api/vehicles?type=ARTICULATED").andExpect(jsonPath("$.items[*].plate").value(contains("TEST1111")));
+        get("/api/vehicles?basePointId=" + base).andExpect(jsonPath("$.items[*].plate").value(contains("TEST2222")));
     }
 
     @Test
     void driverLifecycle() throws Exception {
-        long van = create("/api/vehicles", vehicle("1111BBB", "RIGID", 3500, base));
-        long lorry = create("/api/vehicles", vehicle("2222BBB", "RIGID", 18000, base));
+        long van = create("/api/vehicles", vehicle("TEST1111", "RIGID", 3500, base));
+        long lorry = create("/api/vehicles", vehicle("TEST2222", "RIGID", 18000, base));
         String path = "/api/drivers/" + create("/api/drivers", driver("dr-1", "CE", lorry + "," + van, base));
         create("/api/drivers", driver("DR-2", "B", "" + van, base));
 
@@ -78,15 +78,15 @@ class FleetApiTest extends ApiTest {
 
     @Test
     void driversNeedTheLicenceOfTheirVehicles() throws Exception {
-        long van = create("/api/vehicles", vehicle("1111BBB", "RIGID", 3500, base));
-        long lorry = create("/api/vehicles", vehicle("2222BBB", "ARTICULATED", 40000, base));
+        long van = create("/api/vehicles", vehicle("TEST1111", "RIGID", 3500, base));
+        long lorry = create("/api/vehicles", vehicle("TEST2222", "ARTICULATED", 40000, base));
         post("/api/drivers", driver("DR-1", "C", "" + lorry, base)).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("MISSING_LICENCE"));
         rejected("/api/drivers", driver("DR-1", "C", "99", base), "UNKNOWN_VEHICLE");
         rejected("/api/drivers", driver("DR-1", "C", "null", base), "INVALID_REQUEST");
 
         create("/api/drivers", driver("DR-1", "B", "" + van, base));
-        put("/api/vehicles/" + van, version(0, vehicle("1111BBB", "RIGID", 7500, base)))
+        put("/api/vehicles/" + van, version(0, vehicle("TEST1111", "RIGID", 7500, base)))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("MISSING_LICENCE"));
     }
 
@@ -113,7 +113,7 @@ class FleetApiTest extends ApiTest {
 
     @Test
     void downtimesCannotOverlap() throws Exception {
-        String vehicle = "/api/vehicles/" + create("/api/vehicles", vehicle("1111BBB", "RIGID", 3500, base));
+        String vehicle = "/api/vehicles/" + create("/api/vehicles", vehicle("TEST1111", "RIGID", 3500, base));
         String path = vehicle + "/downtimes";
         long first = create(path, downtime("2030-08-01T08:00:00+02:00", "2030-08-01T12:00:00+02:00"));
         create(path, downtime("2030-08-01T10:00:00Z", "2030-08-01T11:00:00Z"));

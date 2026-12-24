@@ -62,7 +62,7 @@ class VersionAndHistoryTest extends ApiTest {
     @Test
     void aVehicleCannotOutgrowALicenceGivenAtTheSameTime() throws Exception {
         for (int round = 0; round < ROUNDS; round++) {
-            String plate = "11%02dBBB".formatted(round);
+            String plate = "TEST11%02d".formatted(round);
             String code = "DR-" + round;
             long id = create("/api/vehicles", vehicle(plate, "RIGID", 3500, base));
             Callable<Integer> grow = () -> put("/api/vehicles/" + id,
@@ -75,7 +75,7 @@ class VersionAndHistoryTest extends ApiTest {
 
     @Test
     void everyChangeLeavesATrace() throws Exception {
-        long vehicle = create("/api/vehicles", vehicle("1111BBB", "RIGID", 3500, base));
+        long vehicle = create("/api/vehicles", vehicle("TEST1111", "RIGID", 3500, base));
         String path = "/api/drivers/" + create("/api/drivers", driver("DR-1", "B", "" + vehicle, base));
         put(path, version(0, driver("DR-1", "C", "", base))).andExpect(status().isOk());
         create(path + "/absences", """

@@ -1,17 +1,18 @@
--- Fictional company, people and addresses. Coordinates are only near each city.
+-- TEST DATA: every company, person, plate and address is made up. Only the cities are real, and the
+-- coordinates are just somewhere near them.
 insert into operational_point (code, name, type, street, postal_code, city, country, latitude, longitude, timezone,
                                loading_dock, max_length_mm, max_height_mm, max_gross_weight_kg,
                                active, created_at, updated_at) values
-    ('SUP-VINEYARD', 'Ribera Vineyards',             'SUPPLIER',           'Camino del Ejemplo 1',    '26001', 'Logroño',   'ES', 42.4650, -2.4500, 'Europe/Madrid',  true,  null,  null, null,  true, now(), now()),
-    ('SUP-DAIRY',    'Pirineo Dairy',                'SUPPLIER',           'Carretera del Ejemplo 2', '22001', 'Huesca',    'ES', 42.1360, -0.4090, 'Europe/Madrid',  true,  null,  null, null,  true, now(), now()),
-    ('SUP-SPRING',   'Serra Spring Water',           'SUPPLIER',           'Rua do Exemplo 3',        '6300',  'Guarda',    'PT', 40.5370, -7.2680, 'Europe/Lisbon',  true,  null,  4200, null,  true, now(), now()),
-    ('CW-ZAZ',       'Zaragoza central warehouse',   'CENTRAL_WAREHOUSE',  'Calle del Ejemplo 4',     '50001', 'Zaragoza',  'ES', 41.6500, -0.8800, 'Europe/Madrid',  true,  null,  null, null,  true, now(), now()),
-    ('RW-MAD',       'Madrid regional warehouse',    'REGIONAL_WAREHOUSE', 'Calle del Ejemplo 5',     '28001', 'Madrid',    'ES', 40.4200, -3.7000, 'Europe/Madrid',  true,  null,  null, null,  true, now(), now()),
-    ('RW-BCN',       'Barcelona regional warehouse', 'REGIONAL_WAREHOUSE', 'Carrer de l''Exemple 6',  '08001', 'Barcelona', 'ES', 41.3850,  2.1700, 'Europe/Madrid',  true,  null,  null, null,  true, now(), now()),
-    ('ST-MAD-01',    'Madrid centre store',          'STORE',              'Calle del Ejemplo 7',     '28002', 'Madrid',    'ES', 40.4300, -3.6900, 'Europe/Madrid',  false, 8000,  3500, 12000, true, now(), now()),
-    ('ST-BCN-01',    'Barcelona centre store',       'STORE',              'Carrer de l''Exemple 8',  '08002', 'Barcelona', 'ES', 41.3900,  2.1600, 'Europe/Madrid',  false, 10000, 4000, 18000, true, now(), now()),
-    ('ST-ZAZ-01',    'Zaragoza store',               'STORE',              'Calle del Ejemplo 9',     '50002', 'Zaragoza',  'ES', 41.6600, -0.8900, 'Europe/Madrid',  true,  null,  4000, null,  true, now(), now()),
-    ('DP-ZAZ',       'Zaragoza depot',               'DEPOT',              'Calle del Ejemplo 10',    '50003', 'Zaragoza',  'ES', 41.6700, -0.9000, 'Europe/Madrid',  false, null,  null, null,  true, now(), now())
+    ('SUP-VINEYARD', 'Test Vineyard',                     'SUPPLIER',           'Test Street 1',  '00000', 'Logroño',   'ES', 42.4650, -2.4500, 'Europe/Madrid', true,  null,  null, null,  true, now(), now()),
+    ('SUP-DAIRY',    'Test Dairy',                        'SUPPLIER',           'Test Street 2',  '00000', 'Huesca',    'ES', 42.1360, -0.4090, 'Europe/Madrid', true,  null,  null, null,  true, now(), now()),
+    ('SUP-SPRING',   'Test Spring Water',                 'SUPPLIER',           'Test Street 3',  '00000', 'Guarda',    'PT', 40.5370, -7.2680, 'Europe/Lisbon', true,  null,  4200, null,  true, now(), now()),
+    ('CW-ZAZ',       'Test Central Warehouse Zaragoza',   'CENTRAL_WAREHOUSE',  'Test Street 4',  '00000', 'Zaragoza',  'ES', 41.6500, -0.8800, 'Europe/Madrid', true,  null,  null, null,  true, now(), now()),
+    ('RW-MAD',       'Test Regional Warehouse Madrid',    'REGIONAL_WAREHOUSE', 'Test Street 5',  '00000', 'Madrid',    'ES', 40.4200, -3.7000, 'Europe/Madrid', true,  null,  null, null,  true, now(), now()),
+    ('RW-BCN',       'Test Regional Warehouse Barcelona', 'REGIONAL_WAREHOUSE', 'Test Street 6',  '00000', 'Barcelona', 'ES', 41.3850,  2.1700, 'Europe/Madrid', true,  null,  null, null,  true, now(), now()),
+    ('ST-MAD-01',    'Test Store Madrid',                 'STORE',              'Test Street 7',  '00000', 'Madrid',    'ES', 40.4300, -3.6900, 'Europe/Madrid', false, 8000,  3500, 12000, true, now(), now()),
+    ('ST-BCN-01',    'Test Store Barcelona',              'STORE',              'Test Street 8',  '00000', 'Barcelona', 'ES', 41.3900,  2.1600, 'Europe/Madrid', false, 10000, 4000, 18000, true, now(), now()),
+    ('ST-ZAZ-01',    'Test Store Zaragoza',               'STORE',              'Test Street 9',  '00000', 'Zaragoza',  'ES', 41.6600, -0.8900, 'Europe/Madrid', true,  null,  4000, null,  true, now(), now()),
+    ('DP-ZAZ',       'Test Depot Zaragoza',               'DEPOT',              'Test Street 10', '00000', 'Zaragoza',  'ES', 41.6700, -0.9000, 'Europe/Madrid', false, null,  null, null,  true, now(), now())
 on conflict do nothing;
 
 insert into operational_point_hours (point_id, weekday, starts_at, ends_at)
@@ -40,12 +41,12 @@ insert into vehicle (plate, type, gross_weight_kg, payload_kg, pallet_spaces, le
 select v.plate, v.type, v.gross, v.payload, v.pallets, v.length, v.width, v.height, v.tail_lift, p.id,
        true, now(), now()
 from (values
-    ('0001BBB', 'ARTICULATED', 40000, 24000, 33, 16500, 2550, 4000, false, 'DP-ZAZ'),
-    ('0002BBB', 'ARTICULATED', 40000, 22500, 33, 16500, 2600, 4000, false, 'DP-ZAZ'),
-    ('0003BBB', 'RIGID',       18000,  9000, 18,  9900, 2550, 3800, true,  'DP-ZAZ'),
-    ('0004BBB', 'RIGID',       12000,  5500, 14,  7900, 2550, 3400, true,  'RW-MAD'),
-    ('0005BBB', 'RIGID',        7500,  2800, 12,  7500, 2550, 3300, true,  'RW-BCN'),
-    ('0006BBB', 'RIGID',        3500,  1100,  4,  6000, 2050, 2700, false, 'RW-MAD')
+    ('TEST0001', 'ARTICULATED', 40000, 24000, 33, 16500, 2550, 4000, false, 'DP-ZAZ'),
+    ('TEST0002', 'ARTICULATED', 40000, 22500, 33, 16500, 2600, 4000, false, 'DP-ZAZ'),
+    ('TEST0003', 'RIGID',       18000,  9000, 18,  9900, 2550, 3800, true,  'DP-ZAZ'),
+    ('TEST0004', 'RIGID',       12000,  5500, 14,  7900, 2550, 3400, true,  'RW-MAD'),
+    ('TEST0005', 'RIGID',        7500,  2800, 12,  7500, 2550, 3300, true,  'RW-BCN'),
+    ('TEST0006', 'RIGID',        3500,  1100,  4,  6000, 2050, 2700, false, 'RW-MAD')
 ) as v (plate, type, gross, payload, pallets, length, width, height, tail_lift, base)
 join operational_point p on p.code = v.base
 on conflict do nothing;
@@ -53,9 +54,9 @@ on conflict do nothing;
 insert into vehicle_temperature (vehicle_id, temperature)
 select v.id, t.temperature
 from (values
-    ('0001BBB', 'AMBIENT'), ('0002BBB', 'AMBIENT'), ('0002BBB', 'CHILLED'), ('0002BBB', 'FROZEN'),
-    ('0003BBB', 'AMBIENT'), ('0003BBB', 'CHILLED'), ('0004BBB', 'AMBIENT'), ('0004BBB', 'CHILLED'),
-    ('0005BBB', 'AMBIENT'), ('0006BBB', 'AMBIENT')
+    ('TEST0001', 'AMBIENT'), ('TEST0002', 'AMBIENT'), ('TEST0002', 'CHILLED'), ('TEST0002', 'FROZEN'),
+    ('TEST0003', 'AMBIENT'), ('TEST0003', 'CHILLED'), ('TEST0004', 'AMBIENT'), ('TEST0004', 'CHILLED'),
+    ('TEST0005', 'AMBIENT'), ('TEST0006', 'AMBIENT')
 ) as t (plate, temperature)
 join vehicle v on v.plate = t.plate
 on conflict do nothing;
@@ -63,11 +64,11 @@ on conflict do nothing;
 insert into driver (code, name, base_point_id, active, created_at, updated_at)
 select d.code, d.name, p.id, true, now(), now()
 from (values
-    ('DR-001', 'Alex Ejemplo',  'DP-ZAZ'),
-    ('DR-002', 'Noa Muestra',   'DP-ZAZ'),
-    ('DR-003', 'Leo Prueba',    'DP-ZAZ'),
-    ('DR-004', 'Cris Modelo',   'RW-MAD'),
-    ('DR-005', 'Pau Exemple',   'RW-BCN')
+    ('DR-001', 'Test Driver 1', 'DP-ZAZ'),
+    ('DR-002', 'Test Driver 2', 'DP-ZAZ'),
+    ('DR-003', 'Test Driver 3', 'DP-ZAZ'),
+    ('DR-004', 'Test Driver 4', 'RW-MAD'),
+    ('DR-005', 'Test Driver 5', 'RW-BCN')
 ) as d (code, name, base)
 join operational_point p on p.code = d.base
 on conflict do nothing;
@@ -84,8 +85,8 @@ on conflict do nothing;
 insert into driver_vehicle (driver_id, vehicle_id)
 select d.id, v.id
 from (values
-    ('DR-001', '0001BBB'), ('DR-001', '0002BBB'), ('DR-002', '0002BBB'), ('DR-002', '0003BBB'),
-    ('DR-003', '0003BBB'), ('DR-004', '0004BBB'), ('DR-004', '0006BBB'), ('DR-005', '0005BBB')
+    ('DR-001', 'TEST0001'), ('DR-001', 'TEST0002'), ('DR-002', 'TEST0002'), ('DR-002', 'TEST0003'),
+    ('DR-003', 'TEST0003'), ('DR-004', 'TEST0004'), ('DR-004', 'TEST0006'), ('DR-005', 'TEST0005')
 ) as a (code, plate)
 join driver d on d.code = a.code
 join vehicle v on v.plate = a.plate
@@ -112,7 +113,7 @@ select id, 'HOLIDAY', current_date + 7, current_date + 13, now(), now() from dri
 insert into vehicle_downtime (vehicle_id, reason, starts_at, ends_at, created_at, updated_at)
 select id, 'INSPECTION', (current_date + 2 + time '08:00') at time zone 'Europe/Madrid',
        (current_date + 2 + time '13:00') at time zone 'Europe/Madrid', now(), now()
-from vehicle where plate = '0001BBB';
+from vehicle where plate = 'TEST0001';
 
 insert into transport_order (reference, pickup_point_id, pickup_starts_at, pickup_ends_at,
                              delivery_point_id, delivery_starts_at, delivery_ends_at,

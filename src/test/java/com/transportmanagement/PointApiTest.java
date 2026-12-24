@@ -76,7 +76,7 @@ class PointApiTest extends ApiTest {
     @Test
     void aPointInUseCannotBeDeleted() throws Exception {
         long base = point("DP-1");
-        create("/api/vehicles", vehicle("1234BCD", "RIGID", 3500, base));
+        create("/api/vehicles", vehicle("TEST0001", "RIGID", 3500, base));
         delete("/api/points/" + base).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("DATA_CONFLICT"));
     }

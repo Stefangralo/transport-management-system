@@ -53,7 +53,7 @@ sudo -u postgres psql -c "create role tms login password 'tms'"
 sudo -u postgres createdb -O tms tms
 
 mvn spring-boot:run                                      # empty
-mvn spring-boot:run -Dspring-boot.run.profiles=demo      # with sample data
+mvn spring-boot:run -Dspring-boot.run.profiles=demo      # with made-up test data
 
 curl 'localhost:8080/api/orders?status=OPEN'
 ```

@@ -90,7 +90,7 @@ abstract class ApiTest {
     /** @param vehicles ids separated by commas */
     static String driver(String code, String licence, String vehicles, long base) {
         return """
-                {"code": "%s", "name": "Driver", "basePointId": %d, "vehicleIds": [%s], "active": true,
+                {"code": "%s", "name": "Test driver", "basePointId": %d, "vehicleIds": [%s], "active": true,
                  "licences": [{"category": "%s", "expiresOn": "2030-12-31"}],
                  "shifts": [{"day": "MONDAY", "from": "22:00", "to": "06:00"},
                             {"day": "MONDAY", "from": "06:00", "to": "14:00"}]}"""
