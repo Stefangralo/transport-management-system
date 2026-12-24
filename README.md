@@ -42,7 +42,7 @@ curl -H 'Content-Type: text/csv' --data-binary @orders.csv 'localhost:8080/api/o
 
 ### Change history
 
-Hibernate Envers keeps every version of each record in the `*_aud` tables, with the date in `revinfo`. It is not in the API, and rows loaded with SQL, like the sample data, have no history until they change.
+Hibernate Envers keeps every version of each record in the `*_aud` tables, with the date in `revinfo`. It is not in the API, and rows loaded with SQL have no history until they change.
 
 ## Running it
 
@@ -52,8 +52,7 @@ Requires Java 21, Maven and PostgreSQL.
 sudo -u postgres psql -c "create role tms login password 'tms'"
 sudo -u postgres createdb -O tms tms
 
-mvn spring-boot:run                                      # empty
-mvn spring-boot:run -Dspring-boot.run.profiles=demo      # with made-up test data
+mvn spring-boot:run
 
 curl 'localhost:8080/api/orders?status=OPEN'
 ```
