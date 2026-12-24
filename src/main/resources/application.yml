@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: transport-management-system
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/tms}
+    username: ${DB_USER:tms}
+    password: ${DB_PASSWORD:tms}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      # Lists read the shifts, licences... of the whole page together, not record by record.
+      hibernate.default_batch_fetch_size: 200
+      # Imports write the timetables and the history in groups of rows.
+      hibernate.jdbc.batch_size: 200
+      hibernate.order_inserts: true
+      # Keep the last values of a deleted row in its history.
+      org.hibernate.envers.store_data_at_delete: true
+  jackson:
+    # Optional fields without a value are left out.
+    default-property-inclusion: non_null
+
+server:
+  port: ${PORT:8080}
+
+logging:
+  level:
+    # Complains about annotations in the generated DTOs that do no harm.
+    org.hibernate.validator.internal.metadata.aggregated.CascadingMetaDataBuilder: error

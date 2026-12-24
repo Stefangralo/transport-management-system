@@ -1,0 +1,1535 @@
+openapi: 3.0.3
+info:
+  title: Transport Management System API
+  version: 0.1.0
+  description: |
+    Fleet, drivers, operational points and transport orders of a haulage company.
+
+    Date-times can have any offset; answers are in UTC. Timetables are in local time.
+  license:
+    name: MIT
+    url: https://opensource.org/license/mit
+tags:
+  - name: OperationalPoints
+  - name: Vehicles
+  - name: VehicleDowntimes
+  - name: Drivers
+  - name: DriverAbsences
+  - name: Orders
+paths:
+  /api/points:
+    get:
+      operationId: listPoints
+      tags: [OperationalPoints]
+      summary: List operational points
+      parameters:
+        - $ref: "#/components/parameters/Text"
+        - $ref: "#/components/parameters/PointType"
+        - $ref: "#/components/parameters/Active"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+      responses:
+        "200":
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OperationalPointPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+    post:
+      operationId: createPoint
+      tags: [OperationalPoints]
+      summary: Create an operational point
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OperationalPointInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OperationalPoint"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/points/import:
+    post:
+      operationId: importPoints
+      tags: [OperationalPoints]
+      summary: Create or update many from a CSV file
+      description: |
+        Columns, in any order: code, name, type, street, postalCode, city, country, latitude,
+        longitude, timezone, openingHours, loadingDock, maxLengthMm, maxHeightMm, maxGrossWeightKg, active.
+
+        All of them must be there; optional values can be empty. UTF-8, separated by commas or semicolons,
+        up to 10,000 rows. Records are matched by code. If a row is wrong, nothing is saved.
+
+        Opening hours look like `MON-FRI 06:00-14:00|SAT 08:00-12:00`.
+      parameters:
+        - $ref: "#/components/parameters/DryRun"
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: What it did, or would do
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportReport"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /api/points/{id}:
+    get:
+      operationId: getPoint
+      tags: [OperationalPoints]
+      summary: Get an operational point
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OperationalPoint"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      operationId: updatePoint
+      tags: [OperationalPoints]
+      summary: Replace an operational point
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OperationalPointInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OperationalPoint"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      operationId: deletePoint
+      tags: [OperationalPoints]
+      summary: Delete an operational point
+      description: |
+        Not possible while vehicles, drivers or orders refer to it; make it inactive instead.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/vehicles:
+    get:
+      operationId: listVehicles
+      tags: [Vehicles]
+      summary: List vehicles
+      parameters:
+        - $ref: "#/components/parameters/Plate"
+        - $ref: "#/components/parameters/VehicleType"
+        - $ref: "#/components/parameters/BasePointId"
+        - $ref: "#/components/parameters/Active"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+      responses:
+        "200":
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehiclePage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+    post:
+      operationId: createVehicle
+      tags: [Vehicles]
+      summary: Create a vehicle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/vehicles/import:
+    post:
+      operationId: importVehicles
+      tags: [Vehicles]
+      summary: Create or update many from a CSV file
+      description: |
+        Columns, in any order: plate, type, grossWeightKg, payloadKg, palletSpaces, lengthMm, widthMm,
+        heightMm, temperatures, tailLift, base, active.
+
+        All of them must be there; optional values can be empty. UTF-8, separated by commas or semicolons,
+        up to 10,000 rows. Records are matched by plate. If a row is wrong, nothing is saved.
+
+        The base is the code of an operational point. Temperatures look like `AMBIENT|CHILLED`.
+      parameters:
+        - $ref: "#/components/parameters/DryRun"
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: What it did, or would do
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportReport"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /api/vehicles/{id}:
+    get:
+      operationId: getVehicle
+      tags: [Vehicles]
+      summary: Get a vehicle
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      operationId: updateVehicle
+      tags: [Vehicles]
+      summary: Replace a vehicle
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      operationId: deleteVehicle
+      tags: [Vehicles]
+      summary: Delete a vehicle
+      description: |
+        Its downtimes go with it. Not possible while a driver may drive it.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/vehicles/{vehicleId}/downtimes:
+    get:
+      operationId: listVehicleDowntimes
+      tags: [VehicleDowntimes]
+      summary: List the downtimes of a vehicle
+      parameters:
+        - $ref: "#/components/parameters/VehicleId"
+      responses:
+        "200":
+          description: All of them, by date
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VehicleDowntime"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      operationId: createVehicleDowntime
+      tags: [VehicleDowntimes]
+      summary: Add a downtime
+      parameters:
+        - $ref: "#/components/parameters/VehicleId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleDowntimeInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleDowntime"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/vehicles/{vehicleId}/downtimes/{id}:
+    put:
+      operationId: updateVehicleDowntime
+      tags: [VehicleDowntimes]
+      summary: Replace a downtime
+      parameters:
+        - $ref: "#/components/parameters/VehicleId"
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleDowntimeInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleDowntime"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      operationId: deleteVehicleDowntime
+      tags: [VehicleDowntimes]
+      summary: Delete a downtime
+      parameters:
+        - $ref: "#/components/parameters/VehicleId"
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/drivers:
+    get:
+      operationId: listDrivers
+      tags: [Drivers]
+      summary: List drivers
+      parameters:
+        - $ref: "#/components/parameters/Text"
+        - $ref: "#/components/parameters/AllowedVehicleId"
+        - $ref: "#/components/parameters/BasePointId"
+        - $ref: "#/components/parameters/Active"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+      responses:
+        "200":
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DriverPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+    post:
+      operationId: createDriver
+      tags: [Drivers]
+      summary: Create a driver
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DriverInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Driver"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/drivers/import:
+    post:
+      operationId: importDrivers
+      tags: [Drivers]
+      summary: Create or update many from a CSV file
+      description: |
+        Columns, in any order: code, name, base, licences, vehicles, shifts, active.
+
+        All of them must be there; optional values can be empty. UTF-8, separated by commas or semicolons,
+        up to 10,000 rows. Records are matched by code. If a row is wrong, nothing is saved.
+
+        The base is the code of an operational point, and the vehicles are plates: `1234BCD|5678FGH`.
+        Licences look like `B:2030-12-31|CE:2028-06-30`, and shifts like
+        `MON-FRI 06:00-14:00|SAT 08:00-12:00`.
+      parameters:
+        - $ref: "#/components/parameters/DryRun"
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: What it did, or would do
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportReport"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /api/drivers/{id}:
+    get:
+      operationId: getDriver
+      tags: [Drivers]
+      summary: Get a driver
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Driver"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      operationId: updateDriver
+      tags: [Drivers]
+      summary: Replace a driver
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DriverInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Driver"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      operationId: deleteDriver
+      tags: [Drivers]
+      summary: Delete a driver
+      description: |
+        The absences go with the driver.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/drivers/{driverId}/absences:
+    get:
+      operationId: listDriverAbsences
+      tags: [DriverAbsences]
+      summary: List the absences of a driver
+      parameters:
+        - $ref: "#/components/parameters/DriverId"
+      responses:
+        "200":
+          description: All of them, by date
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DriverAbsence"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      operationId: createDriverAbsence
+      tags: [DriverAbsences]
+      summary: Add an absence
+      parameters:
+        - $ref: "#/components/parameters/DriverId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DriverAbsenceInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DriverAbsence"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/drivers/{driverId}/absences/{id}:
+    put:
+      operationId: updateDriverAbsence
+      tags: [DriverAbsences]
+      summary: Replace an absence
+      parameters:
+        - $ref: "#/components/parameters/DriverId"
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DriverAbsenceInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DriverAbsence"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      operationId: deleteDriverAbsence
+      tags: [DriverAbsences]
+      summary: Delete an absence
+      parameters:
+        - $ref: "#/components/parameters/DriverId"
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/orders:
+    get:
+      operationId: listOrders
+      tags: [Orders]
+      summary: List orders
+      parameters:
+        - $ref: "#/components/parameters/OrderText"
+        - $ref: "#/components/parameters/OrderStatus"
+        - $ref: "#/components/parameters/PickupPointId"
+        - $ref: "#/components/parameters/DeliveryPointId"
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+      responses:
+        "200":
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransportOrderPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+    post:
+      operationId: createOrder
+      tags: [Orders]
+      summary: Create an order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransportOrderInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransportOrder"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/orders/import:
+    post:
+      operationId: importOrders
+      tags: [Orders]
+      summary: Create or update many from a CSV file
+      description: |
+        Columns, in any order: reference, pickup, pickupFrom, pickupTo, delivery, deliveryFrom,
+        deliveryTo, pallets, weightKg, temperature, notes.
+
+        All of them must be there; optional values can be empty. UTF-8, separated by commas or semicolons,
+        up to 10,000 rows. Records are matched by reference. If a row is wrong, nothing is saved.
+
+        The pickup and the delivery are codes of operational points.
+      parameters:
+        - $ref: "#/components/parameters/DryRun"
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: What it did, or would do
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportReport"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /api/orders/{id}:
+    get:
+      operationId: getOrder
+      tags: [Orders]
+      summary: Get an order
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransportOrder"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      operationId: updateOrder
+      tags: [Orders]
+      summary: Replace an order
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransportOrderInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransportOrder"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/orders/{id}/cancel:
+    post:
+      operationId: cancelOrder
+      tags: [Orders]
+      summary: Cancel an order
+      description: |
+        Cancelling it again changes nothing.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransportOrder"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    VehicleId:
+      name: vehicleId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    DriverId:
+      name: driverId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    Text:
+      name: q
+      in: query
+      description: Text to look for in codes, names and cities, ignoring case.
+      schema:
+        type: string
+    Plate:
+      name: q
+      in: query
+      description: Part of the plate, ignoring case.
+      schema:
+        type: string
+    OrderText:
+      name: q
+      in: query
+      description: Text to look for in references and notes, ignoring case.
+      schema:
+        type: string
+    Active:
+      name: active
+      in: query
+      schema:
+        type: boolean
+    PointType:
+      name: type
+      in: query
+      schema:
+        $ref: "#/components/schemas/PointType"
+    VehicleType:
+      name: type
+      in: query
+      schema:
+        $ref: "#/components/schemas/VehicleType"
+    OrderStatus:
+      name: status
+      in: query
+      schema:
+        $ref: "#/components/schemas/OrderStatus"
+    BasePointId:
+      name: basePointId
+      in: query
+      schema:
+        type: integer
+        format: int64
+    AllowedVehicleId:
+      name: vehicleId
+      in: query
+      description: Only the drivers who may drive this vehicle.
+      schema:
+        type: integer
+        format: int64
+    PickupPointId:
+      name: pickupPointId
+      in: query
+      schema:
+        type: integer
+        format: int64
+    DeliveryPointId:
+      name: deliveryPointId
+      in: query
+      schema:
+        type: integer
+        format: int64
+    From:
+      name: from
+      in: query
+      description: The pickup window starts at this moment or later.
+      schema:
+        type: string
+        format: date-time
+    To:
+      name: to
+      in: query
+      description: The pickup window starts before this moment.
+      schema:
+        type: string
+        format: date-time
+    Page:
+      name: page
+      in: query
+      description: Starts at 0.
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        maximum: 1000000
+        default: 0
+    Size:
+      name: size
+      in: query
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 200
+        default: 50
+    DryRun:
+      name: dryRun
+      in: query
+      description: Check the file without saving anything.
+      schema:
+        type: boolean
+        default: false
+  responses:
+    BadRequest:
+      description: The data is not valid
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: It does not exist
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Conflict:
+      description: Existing data does not allow it
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+  schemas:
+    OperationalPointInput:
+      type: object
+      required: [code, name, type, address, coordinates, timezone, openingHours, access, active]
+      properties:
+        code:
+          type: string
+          description: Unique. Up to 40 letters, digits, hyphens or underscores. Stored in upper case.
+        name:
+          type: string
+          maxLength: 200
+          pattern: '^.*\S.*$'
+        type:
+          $ref: "#/components/schemas/PointType"
+        address:
+          $ref: "#/components/schemas/Address"
+        coordinates:
+          $ref: "#/components/schemas/Coordinates"
+        timezone:
+          type: string
+          description: IANA region. Fixed offsets are not accepted.
+          example: Europe/Madrid
+        openingHours:
+          type: array
+          description: When it serves vehicles. They cannot overlap. Empty when it never does.
+          items:
+            $ref: "#/components/schemas/WeeklySlot"
+        access:
+          $ref: "#/components/schemas/Access"
+        active:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+          description: Required to update, with the value that was read. Not used to create.
+    OperationalPoint:
+      type: object
+      required: [id, version, code, name, type, address, coordinates, timezone, openingHours, access, active]
+      properties:
+        id:
+          type: integer
+          format: int64
+        version:
+          type: integer
+          format: int64
+          description: Goes up with every change.
+        code:
+          type: string
+          description: Unique. Up to 40 letters, digits, hyphens or underscores. Stored in upper case.
+        name:
+          type: string
+        type:
+          $ref: "#/components/schemas/PointType"
+        address:
+          $ref: "#/components/schemas/Address"
+        coordinates:
+          $ref: "#/components/schemas/Coordinates"
+        timezone:
+          type: string
+          description: IANA region. Fixed offsets are not accepted.
+          example: Europe/Madrid
+        openingHours:
+          type: array
+          description: When it serves vehicles. They cannot overlap. Empty when it never does.
+          items:
+            $ref: "#/components/schemas/WeeklySlot"
+        access:
+          $ref: "#/components/schemas/Access"
+        active:
+          type: boolean
+    OperationalPointPage:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OperationalPoint"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+          description: Items in all the pages.
+    Address:
+      type: object
+      required: [street, postalCode, city, country]
+      properties:
+        street:
+          type: string
+          maxLength: 200
+          pattern: '^.*\S.*$'
+        postalCode:
+          type: string
+          maxLength: 20
+          pattern: '^.*\S.*$'
+        city:
+          type: string
+          maxLength: 120
+          pattern: '^.*\S.*$'
+        country:
+          type: string
+          description: ISO 3166-1 alpha-2 code.
+          example: ES
+    Coordinates:
+      type: object
+      description: WGS 84 degrees.
+      required: [latitude, longitude]
+      properties:
+        latitude:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+    Access:
+      type: object
+      description: What a vehicle finds when it arrives. A missing limit means that there is none.
+      required: [loadingDock]
+      properties:
+        loadingDock:
+          type: boolean
+          description: Without one, pallets need a tail lift.
+        maxLengthMm:
+          type: integer
+          format: int32
+          description: Longest vehicle that can get in.
+          minimum: 1
+        maxHeightMm:
+          type: integer
+          format: int32
+          minimum: 1
+        maxGrossWeightKg:
+          type: integer
+          format: int32
+          description: Heaviest vehicle, by its maximum authorised mass.
+          minimum: 1
+    WeeklySlot:
+      type: object
+      description: Hours of a day of the week, in local time.
+      required: [day, from, to]
+      properties:
+        day:
+          $ref: "#/components/schemas/Weekday"
+        from:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+          example: "06:00"
+        to:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+          description: When it is not after `from`, the slot ends on the next day.
+          example: "14:00"
+    TimeWindow:
+      type: object
+      required: [from, to]
+      properties:
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+          description: Not included.
+    VehicleInput:
+      type: object
+      required:
+        - plate
+        - type
+        - grossWeightKg
+        - payloadKg
+        - palletSpaces
+        - dimensions
+        - temperatures
+        - tailLift
+        - basePointId
+        - active
+      properties:
+        plate:
+          type: string
+          description: Unique. From 2 to 12 letters and digits. Stored in upper case, without spaces or hyphens.
+          example: 1234BCD
+        type:
+          $ref: "#/components/schemas/VehicleType"
+        grossWeightKg:
+          type: integer
+          format: int32
+          description: Maximum authorised mass, load included.
+          minimum: 1
+        payloadKg:
+          type: integer
+          format: int32
+          description: Heaviest load.
+          minimum: 1
+        palletSpaces:
+          type: integer
+          format: int32
+          description: Pallets that fit on the floor.
+          minimum: 1
+        dimensions:
+          $ref: "#/components/schemas/VehicleDimensions"
+        temperatures:
+          type: array
+          description: The ones it can keep, one at a time.
+          items:
+            $ref: "#/components/schemas/Temperature"
+          minItems: 1
+        tailLift:
+          type: boolean
+        basePointId:
+          type: integer
+          format: int64
+          description: Operational point where it is parked.
+        active:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+          description: Required to update, with the value that was read. Not used to create.
+    Vehicle:
+      type: object
+      required:
+        - id
+        - version
+        - plate
+        - type
+        - grossWeightKg
+        - payloadKg
+        - palletSpaces
+        - dimensions
+        - temperatures
+        - tailLift
+        - requiredLicence
+        - basePointId
+        - active
+      properties:
+        id:
+          type: integer
+          format: int64
+        version:
+          type: integer
+          format: int64
+          description: Goes up with every change.
+        plate:
+          type: string
+          description: Unique. From 2 to 12 letters and digits. Stored in upper case, without spaces or hyphens.
+          example: 1234BCD
+        type:
+          $ref: "#/components/schemas/VehicleType"
+        grossWeightKg:
+          type: integer
+          format: int32
+          description: Maximum authorised mass, load included.
+        payloadKg:
+          type: integer
+          format: int32
+          description: Heaviest load.
+        palletSpaces:
+          type: integer
+          format: int32
+          description: Pallets that fit on the floor.
+        dimensions:
+          $ref: "#/components/schemas/VehicleDimensions"
+        temperatures:
+          type: array
+          description: The ones it can keep, one at a time.
+          items:
+            $ref: "#/components/schemas/Temperature"
+        tailLift:
+          type: boolean
+        requiredLicence:
+          $ref: "#/components/schemas/LicenceCategory"
+        basePointId:
+          type: integer
+          format: int64
+          description: Operational point where it is parked.
+        active:
+          type: boolean
+    VehiclePage:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Vehicle"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+          description: Items in all the pages.
+    VehicleDimensions:
+      type: object
+      description: Outer measurements in millimetres.
+      required: [lengthMm, widthMm, heightMm]
+      properties:
+        lengthMm:
+          type: integer
+          format: int32
+          minimum: 1
+        widthMm:
+          type: integer
+          format: int32
+          minimum: 1
+        heightMm:
+          type: integer
+          format: int32
+          minimum: 1
+    VehicleDowntimeInput:
+      type: object
+      description: Time that the vehicle cannot be used. The downtimes of a vehicle cannot overlap.
+      required: [reason, window]
+      properties:
+        reason:
+          $ref: "#/components/schemas/DowntimeReason"
+        window:
+          $ref: "#/components/schemas/TimeWindow"
+        version:
+          type: integer
+          format: int64
+          description: Required to update, with the value that was read. Not used to create.
+    VehicleDowntime:
+      type: object
+      description: Time that the vehicle cannot be used. The downtimes of a vehicle cannot overlap.
+      required: [id, version, vehicleId, reason, window]
+      properties:
+        id:
+          type: integer
+          format: int64
+        version:
+          type: integer
+          format: int64
+          description: Goes up with every change.
+        vehicleId:
+          type: integer
+          format: int64
+        reason:
+          $ref: "#/components/schemas/DowntimeReason"
+        window:
+          $ref: "#/components/schemas/TimeWindow"
+    DriverInput:
+      type: object
+      required: [code, name, basePointId, licences, vehicleIds, shifts, active]
+      properties:
+        code:
+          type: string
+          description: Employee number. Unique. Up to 40 letters, digits, hyphens or underscores. Stored in upper case.
+        name:
+          type: string
+          maxLength: 200
+          pattern: '^.*\S.*$'
+        basePointId:
+          type: integer
+          format: int64
+          description: Operational point where the driver starts and ends.
+        licences:
+          type: array
+          description: At most one of each category.
+          items:
+            $ref: "#/components/schemas/Licence"
+        vehicleIds:
+          type: array
+          description: Vehicles this driver may drive. All of them need a licence the driver has.
+          items:
+            type: integer
+            format: int64
+        shifts:
+          type: array
+          description: Usual working hours, in the time zone of the base. They cannot overlap.
+          items:
+            $ref: "#/components/schemas/WeeklySlot"
+        active:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+          description: Required to update, with the value that was read. Not used to create.
+    Driver:
+      type: object
+      required: [id, version, code, name, basePointId, licences, vehicleIds, shifts, active]
+      properties:
+        id:
+          type: integer
+          format: int64
+        version:
+          type: integer
+          format: int64
+          description: Goes up with every change.
+        code:
+          type: string
+          description: Employee number. Unique. Up to 40 letters, digits, hyphens or underscores. Stored in upper case.
+        name:
+          type: string
+        basePointId:
+          type: integer
+          format: int64
+          description: Operational point where the driver starts and ends.
+        licences:
+          type: array
+          description: At most one of each category.
+          items:
+            $ref: "#/components/schemas/Licence"
+        vehicleIds:
+          type: array
+          description: Vehicles this driver may drive. All of them need a licence the driver has.
+          items:
+            type: integer
+            format: int64
+        shifts:
+          type: array
+          description: Usual working hours, in the time zone of the base. They cannot overlap.
+          items:
+            $ref: "#/components/schemas/WeeklySlot"
+        active:
+          type: boolean
+    DriverPage:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Driver"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+          description: Items in all the pages.
+    Licence:
+      type: object
+      required: [category, expiresOn]
+      properties:
+        category:
+          $ref: "#/components/schemas/LicenceCategory"
+        expiresOn:
+          type: string
+          format: date
+          description: Last day it is valid.
+    DriverAbsenceInput:
+      type: object
+      description: Whole days off. The absences of a driver cannot overlap.
+      required: [reason, from, to]
+      properties:
+        reason:
+          $ref: "#/components/schemas/AbsenceReason"
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+          description: Included.
+        version:
+          type: integer
+          format: int64
+          description: Required to update, with the value that was read. Not used to create.
+    DriverAbsence:
+      type: object
+      description: Whole days off. The absences of a driver cannot overlap.
+      required: [id, version, driverId, reason, from, to]
+      properties:
+        id:
+          type: integer
+          format: int64
+        version:
+          type: integer
+          format: int64
+          description: Goes up with every change.
+        driverId:
+          type: integer
+          format: int64
+        reason:
+          $ref: "#/components/schemas/AbsenceReason"
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+          description: Included.
+    TransportOrderInput:
+      type: object
+      required: [reference, pickup, delivery, load]
+      properties:
+        reference:
+          type: string
+          description: Unique. Up to 40 letters, digits, hyphens or underscores. Stored in upper case.
+        pickup:
+          $ref: "#/components/schemas/Stop"
+        delivery:
+          $ref: "#/components/schemas/Stop"
+        load:
+          $ref: "#/components/schemas/Load"
+        notes:
+          type: string
+          maxLength: 1000
+        version:
+          type: integer
+          format: int64
+          description: Required to update, with the value that was read. Not used to create.
+    TransportOrder:
+      type: object
+      required: [id, version, reference, pickup, delivery, load, status]
+      properties:
+        id:
+          type: integer
+          format: int64
+        version:
+          type: integer
+          format: int64
+          description: Goes up with every change.
+        reference:
+          type: string
+          description: Unique. Up to 40 letters, digits, hyphens or underscores. Stored in upper case.
+        pickup:
+          $ref: "#/components/schemas/Stop"
+        delivery:
+          $ref: "#/components/schemas/Stop"
+        load:
+          $ref: "#/components/schemas/Load"
+        notes:
+          type: string
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+    TransportOrderPage:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TransportOrder"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+          description: Items in all the pages.
+    Stop:
+      type: object
+      description: Where the vehicle goes and when it may arrive.
+      required: [pointId, window]
+      properties:
+        pointId:
+          type: integer
+          format: int64
+        window:
+          $ref: "#/components/schemas/TimeWindow"
+    Load:
+      type: object
+      required: [pallets, weightKg, temperature]
+      properties:
+        pallets:
+          type: integer
+          format: int32
+          description: Floor spaces it takes.
+          minimum: 1
+        weightKg:
+          type: integer
+          format: int32
+          description: Gross weight of everything.
+          minimum: 1
+        temperature:
+          $ref: "#/components/schemas/Temperature"
+    PointType:
+      type: string
+      description: A depot is a place where vehicles are parked, without goods.
+      enum: [SUPPLIER, CENTRAL_WAREHOUSE, REGIONAL_WAREHOUSE, STORE, DEPOT]
+    Weekday:
+      type: string
+      enum: [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY]
+    VehicleType:
+      type: string
+      description: A van is rigid. A tractor and its semi-trailer are one articulated vehicle.
+      enum: [RIGID, ARTICULATED]
+    Temperature:
+      type: string
+      enum: [AMBIENT, CHILLED, FROZEN]
+    LicenceCategory:
+      type: string
+      description: From smaller to larger vehicles. Each one includes the ones before it.
+      enum: [B, C1, C, CE]
+    AbsenceReason:
+      type: string
+      enum: [HOLIDAY, SICK_LEAVE, TRAINING, OTHER]
+    DowntimeReason:
+      type: string
+      enum: [MAINTENANCE, BREAKDOWN, INSPECTION, OTHER]
+    OrderStatus:
+      type: string
+      enum: [OPEN, CANCELLED]
+    ImportReport:
+      type: object
+      description: With errors nothing is saved, and the counts say what the correct rows would have done.
+      required: [applied, created, updated, unchanged, errors]
+      properties:
+        applied:
+          type: boolean
+          description: False in a dry run or when there are errors.
+        created:
+          type: integer
+          format: int32
+        updated:
+          type: integer
+          format: int32
+        unchanged:
+          type: integer
+          format: int32
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/RowError"
+    RowError:
+      type: object
+      required: [line, code, message]
+      properties:
+        line:
+          type: integer
+          format: int32
+          description: Line of the file. The header is line 1.
+        field:
+          type: string
+          description: Column with the problem. Missing when it is about the whole row.
+        code:
+          type: string
+        message:
+          type: string
+    Problem:
+      type: object
+      required: [status, code]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+          description: Stable identifier of the error, such as DUPLICATE_CODE.
+        violations:
+          type: array
+          description: Only when code is INVALID_FIELDS.
+          items:
+            $ref: "#/components/schemas/Violation"
+    Violation:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+        message:
+          type: string

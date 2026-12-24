@@ -1,0 +1,4 @@
+# The tests empty every table, so they never use the development database.
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/tms_test}
